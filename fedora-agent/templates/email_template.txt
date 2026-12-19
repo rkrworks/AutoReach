@@ -1,0 +1,18 @@
+Subject: 6-Week Summer Sprint ({role}) - {company}
+
+Hi {name},
+
+I'm Kaushik, a 1st-year B.E. IT student at CBIT Hyderabad who builds offline AI agents and full-stack web tools. I came across {company} and really liked {hook}.
+
+I have a dedicated full-time window from May 17 to July 14, 2027, and I'm looking to contribute via a focused 4-6 week paid sprint / internship ({role}) where I can ship real features fast.
+
+A couple of projects I've built and shipped:
+- Sudharshan AI: offline desktop AI agent on Linux powered by Ollama with voice wake-word spotting and command safety guardrails
+- Napier: real-time web application built and deployed on Vercel & Supabase
+- CodeShield & VoltBench: student portal and benchmarking utilities
+
+GitHub & Portfolio: https://github.com/rkrworks
+I've attached my resume below. If you have a feature, prototype, or internal tool you want shipped quickly in May-June, I'd love to chat for 10 minutes.
+
+Best regards,
+{sender_name}

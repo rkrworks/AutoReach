@@ -1,0 +1,14 @@
+[Unit]
+Description=AutoReach Daily Outreach Email Agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__INSTALL_DIR__
+ExecStart=/usr/bin/python3 __INSTALL_DIR__/run.py run
+Environment=PYTHONUNBUFFERED=1
+Nice=10
+
+[Install]
+WantedBy=default.target

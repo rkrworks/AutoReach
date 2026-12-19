@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-obsidian text-zinc-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200;
+  }
+
+  ::selection {
+    background: rgba(16, 185, 129, 0.28);
+  }
+}
+
+.bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-dot-subtle {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.surface-card {
+  @apply rounded-xl border border-line bg-panel/90 backdrop-blur-sm;
+}
+
+.surface-input {
+  @apply w-full rounded-lg border border-line bg-obsidian/90 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/30 transition;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-obsidian hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-panelSoft px-3.5 py-2 text-sm font-medium text-zinc-200 hover:border-lineBright hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition;
+}
