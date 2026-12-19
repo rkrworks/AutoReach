@@ -1,14 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import {
-  Download,
-  Plus,
-  RotateCcw,
-  Search,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Download, Plus, RotateCcw, Search, Trash2, Upload } from "lucide-react";
 import type { Lead, LeadStatus } from "@/lib/types";
 
 interface LeadsManagerProps {
@@ -17,11 +10,11 @@ interface LeadsManagerProps {
   onRefresh: () => Promise<void>;
 }
 
-const STATUS_STYLE: Record<LeadStatus, string> = {
-  pending: "border-zinc-700 bg-zinc-800/70 text-zinc-300",
-  sent: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  retry: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  failed: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+const BADGE_CLASS: Record<LeadStatus, string> = {
+  pending: "ar-badge ar-badge--accent",
+  sent: "ar-badge ar-badge--ok",
+  retry: "ar-badge ar-badge--warn",
+  failed: "ar-badge ar-badge--risk",
 };
 
 function escapeCsv(val: string) {
@@ -59,7 +52,10 @@ export function LeadsManager({ leads, onChanged, onRefresh }: LeadsManagerProps)
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "CSV import failed");
-      onChanged(data.leads, `Imported ${data.added} new, ${data.duplicates} duplicate(s), ${data.invalid} invalid.`);
+      onChanged(
+        data.leads,
+        `Imported ${data.added} new, ${data.duplicates} duplicate(s), ${data.invalid} invalid.`
+      );
     } catch (err) {
       setNotice((err as Error).message);
     } finally {
@@ -135,8 +131,10 @@ export function LeadsManager({ leads, onChanged, onRefresh }: LeadsManagerProps)
   }
 
   return (
-    <div className="space-y-4">
+    <div style={{ display: "grid", gap: 16 }}>
+      {/* CSV Dropzone & Primary Actions */}
       <div
+        className="ar-panel"
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -147,128 +145,216 @@ export function LeadsManager({ leads, onChanged, onRefresh }: LeadsManagerProps)
           setDragOver(false);
           void handleFile(e.dataTransfer.files[0]);
         }}
-        className={`surface-card flex flex-col items-start justify-between gap-4 border-dashed p-4 transition sm:flex-row sm:items-center ${
-          dragOver ? "border-emerald-400 bg-emerald-500/10" : "border-lineBright"
-        }`}
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
+          borderStyle: "dashed",
+          borderColor: dragOver ? "var(--accent)" : "var(--line)",
+        }}
       >
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-obsidian text-emerald-400">
-            <Upload className="h-4 w-4" />
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <img
+            className="ic ic-24"
+            src="/assets/icons/ui-file-spreadsheet.svg"
+            alt=""
+            width="24"
+            height="24"
+            style={{ filter: "invert(0.85)" }}
+          />
           <div>
-            <p className="text-sm font-medium text-zinc-100">Drop CSV to bulk import & deduplicate</p>
-            <p className="text-xs text-zinc-500">Columns: name, email, company, role, hook</p>
+            <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: "var(--ink)" }}>
+              Drop a contacts.csv file to bulk import
+            </p>
+            <p className="ar-mono" style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted)" }}>
+              Columns: name, email, company, role, hook
+            </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <input
             ref={fileRef}
             type="file"
             accept=".csv,text/csv"
-            className="hidden"
+            style={{ display: "none" }}
             onChange={(e) => void handleFile(e.target.files?.[0])}
           />
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="btn-secondary text-xs">
-            <Upload className="h-3.5 w-3.5" />
+          <button
+            type="button"
+            className="btn btn--secondary"
+            disabled={busy}
+            onClick={() => fileRef.current?.click()}
+          >
+            <Upload size={15} />
             Import CSV
           </button>
-          <button type="button" onClick={exportFedoraCsv} className="btn-secondary text-xs">
-            <Download className="h-3.5 w-3.5" />
-            Export Fedora CSV
+          <button type="button" className="btn btn--secondary" onClick={exportFedoraCsv}>
+            <Download size={15} />
+            Export CSV
           </button>
-          <button type="button" onClick={() => setShowAdd((v) => !v)} className="btn-primary text-xs">
-            <Plus className="h-3.5 w-3.5" />
-            Add Lead
+          <button type="button" className="btn btn--primary" onClick={() => setShowAdd((v) => !v)}>
+            <Plus size={15} />
+            Add lead
           </button>
         </div>
       </div>
 
-      {notice && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">{notice}</p>}
+      {notice && (
+        <p className="ar-badge ar-badge--warn" style={{ borderRadius: 8, padding: "10px 14px" }}>
+          {notice}
+        </p>
+      )}
 
       {showAdd && (
-        <form onSubmit={handleAdd} className="surface-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
-          <input className="surface-input" placeholder="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <input className="surface-input" placeholder="Email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <input className="surface-input" placeholder="Company" required value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-          <input className="surface-input" placeholder="Role" required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
-          <input className="surface-input" placeholder="Personal hook" required value={form.hook} onChange={(e) => setForm({ ...form, hook: e.target.value })} />
-          <button type="submit" disabled={busy} className="btn-primary">Save</button>
+        <form
+          onSubmit={handleAdd}
+          className="ar-panel"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+            gap: 12,
+            alignItems: "end",
+          }}
+        >
+          <div>
+            <label htmlFor="lead-name" className="ar-field-label">Name</label>
+            <input id="lead-name" className="ar-input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="lead-email" className="ar-field-label">Email</label>
+            <input id="lead-email" type="email" className="ar-input" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="lead-company" className="ar-field-label">Company</label>
+            <input id="lead-company" className="ar-input" required value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="lead-role" className="ar-field-label">Role</label>
+            <input id="lead-role" className="ar-input" required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="lead-hook" className="ar-field-label">Personal hook</label>
+            <input id="lead-hook" className="ar-input" required value={form.hook} onChange={(e) => setForm({ ...form, hook: e.target.value })} />
+          </div>
+          <button type="submit" disabled={busy} className="btn btn--primary" style={{ minHeight: 44 }}>
+            Save lead
+          </button>
         </form>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+      {/* Search & Filter Toolbar */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        <div style={{ position: "relative", flex: "1 1 240px" }}>
+          <Search
+            size={16}
+            style={{
+              position: "absolute",
+              left: 12,
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: "var(--muted)",
+              pointerEvents: "none",
+            }}
+          />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search leads by name, company, email..."
-            className="surface-input pl-9"
+            placeholder="Search by name, company, or email"
+            className="ar-input"
+            style={{ paddingLeft: 38 }}
+            aria-label="Search leads"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="surface-input w-auto font-mono text-xs">
-            <option value="all">all ({leads.length})</option>
-            <option value="pending">pending</option>
-            <option value="sent">sent</option>
-            <option value="retry">retry</option>
-            <option value="failed">failed</option>
-          </select>
-          <button type="button" onClick={handleResetFailed} disabled={busy} className="btn-secondary text-xs">
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Failed
-          </button>
-          <button type="button" onClick={() => void onRefresh()} disabled={busy} className="btn-secondary text-xs">
-            Refresh
-          </button>
-        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="ar-input ar-mono"
+          style={{ width: "auto", minWidth: 140 }}
+          aria-label="Filter by status"
+        >
+          <option value="all">all ({leads.length})</option>
+          <option value="pending">pending</option>
+          <option value="sent">sent</option>
+          <option value="retry">retry</option>
+          <option value="failed">failed</option>
+        </select>
+        <button type="button" onClick={handleResetFailed} disabled={busy} className="btn btn--secondary">
+          <RotateCcw size={15} />
+          Reset failed
+        </button>
+        <button type="button" onClick={() => void onRefresh()} disabled={busy} className="btn btn--secondary">
+          Refresh list
+        </button>
       </div>
 
-      <div className="surface-card overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-line bg-obsidian/60 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-            <tr>
-              <th className="px-4 py-3">Contact</th>
-              <th className="px-4 py-3">Company / Role</th>
-              <th className="hidden px-4 py-3 md:table-cell">Hook</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Action</th>
+      {/* Leads Table */}
+      <div className="ar-panel" style={{ padding: 0, overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 14 }}>
+          <thead>
+            <tr
+              style={{
+                borderBottom: "1px solid var(--line)",
+                background: "var(--bg)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 13,
+                color: "var(--muted)",
+              }}
+            >
+              <th style={{ padding: "12px 16px", fontWeight: 500 }}>Contact</th>
+              <th style={{ padding: "12px 16px", fontWeight: 500 }}>Company</th>
+              <th style={{ padding: "12px 16px", fontWeight: 500 }}>Hook</th>
+              <th style={{ padding: "12px 16px", fontWeight: 500 }}>Status</th>
+              <th style={{ padding: "12px 16px", fontWeight: 500, textAlign: "right" }}>Remove</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/60">
+          <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-xs text-zinc-500">
+                <td colSpan={5} style={{ padding: "32px 16px", textAlign: "center", color: "var(--muted)" }}>
                   No matching leads. Import a CSV or add a lead above.
                 </td>
               </tr>
             ) : (
               filtered.map((lead) => (
-                <tr key={lead.id} className="hover:bg-panelSoft/50">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-zinc-100">{lead.name}</p>
-                    <p className="font-mono text-xs text-zinc-400">{lead.email}</p>
+                <tr key={lead.id} style={{ borderBottom: "1px solid var(--line)" }}>
+                  <td style={{ padding: "12px 16px" }}>
+                    <div style={{ fontWeight: 500, color: "var(--ink)" }}>{lead.name}</div>
+                    <div className="ar-mono" style={{ fontSize: 13, color: "var(--muted)" }}>
+                      {lead.email}
+                    </div>
                   </td>
-                  <td className="px-4 py-3">
-                    <p className="text-zinc-200">{lead.company}</p>
-                    <p className="text-xs text-zinc-500">{lead.role}</p>
+                  <td style={{ padding: "12px 16px" }}>
+                    <div style={{ color: "var(--ink)" }}>{lead.company}</div>
+                    <div style={{ fontSize: 13, color: "var(--muted)" }}>{lead.role}</div>
                   </td>
-                  <td className="hidden max-w-xs truncate px-4 py-3 text-xs text-zinc-400 md:table-cell">
+                  <td style={{ padding: "12px 16px", maxWidth: 320, color: "var(--muted)" }}>
                     {lead.hook}
                   </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[11px] ${STATUS_STYLE[lead.status]}`}>
-                      {lead.status}
-                    </span>
+                  <td style={{ padding: "12px 16px" }}>
+                    <span className={BADGE_CLASS[lead.status]}>{lead.status}</span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td style={{ padding: "12px 16px", textAlign: "right" }}>
                     <button
                       type="button"
                       onClick={() => void handleDelete(lead.id)}
-                      className="rounded p-1.5 text-zinc-500 hover:bg-rose-500/10 hover:text-rose-400 transition"
                       aria-label={`Delete ${lead.email}`}
+                      style={{
+                        minWidth: 44,
+                        minHeight: 44,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: 8,
+                        border: "1px solid transparent",
+                        background: "transparent",
+                        color: "var(--muted)",
+                        cursor: "pointer",
+                      }}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 size={16} />
                     </button>
                   </td>
                 </tr>

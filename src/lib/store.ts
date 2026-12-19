@@ -42,7 +42,7 @@ const SEED_LEADS: Lead[] = [
     id: "seed-1",
     name: "Alex",
     email: "alex@example-ai-startup.com",
-    company: "Acme AI",
+    company: "Caldera Labs",
     role: "AI Engineering Intern",
     hook: "your local inference engine and developer tooling",
     status: "pending",

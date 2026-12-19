@@ -7,7 +7,7 @@ import type { Lead, TemplateConfig } from "@/lib/types";
 
 interface TemplateStudioProps {
   template: TemplateConfig;
-  sampleLead: Lead | undefined;
+  leads: Lead[];
   onSaved: (next: TemplateConfig, message: string) => void;
 }
 
@@ -25,12 +25,17 @@ function interpolateClient(tpl: string, lead?: Lead) {
   return tpl.replace(/\{([a-z_]+)\}/gi, (m, k: string) => map[k.toLowerCase()] ?? m);
 }
 
-export function TemplateStudio({ template, sampleLead, onSaved }: TemplateStudioProps) {
+export function TemplateStudio({ template, leads, onSaved }: TemplateStudioProps) {
   const [subject, setSubject] = useState(template.subject);
   const [body, setBody] = useState(template.body);
   const [settings, setSettings] = useState(template.settings);
+  const [previewId, setPreviewId] = useState(leads[0]?.id || "");
   const [saving, setSaving] = useState(false);
 
+  const sampleLead = useMemo(
+    () => leads.find((l) => l.id === previewId) || leads[0],
+    [leads, previewId]
+  );
   const spam = useMemo(() => analyzeSpamRisk(subject, body), [subject, body]);
   const previewSubject = useMemo(() => interpolateClient(subject, sampleLead), [subject, sampleLead]);
   const previewBody = useMemo(() => interpolateClient(body, sampleLead), [body, sampleLead]);
@@ -49,48 +54,60 @@ export function TemplateStudio({ template, sampleLead, onSaved }: TemplateStudio
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save template");
-      onSaved(data.template, "Template & pacing settings saved.");
+      onSaved(data.template, "Template and pacing settings saved.");
     } finally {
       setSaving(false);
     }
   }
 
-  const scoreColor =
-    spam.score >= 88
-      ? "text-emerald-400"
-      : spam.score >= 70
-        ? "text-amber-300"
-        : "text-rose-400";
+  const barColor = spam.score >= 88 ? "#5ab9fc" : spam.score >= 70 ? "#fcd34d" : "#f87171";
 
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
-      {/* Editor */}
-      <div className="surface-card space-y-4 p-5 lg:col-span-7">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-white">Template Editor</h3>
-          <button type="button" onClick={() => void handleSave()} disabled={saving} className="btn-primary text-xs">
-            <Save className="h-3.5 w-3.5" />
-            {saving ? "Saving..." : "Save Template"}
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+        gap: 20,
+        alignItems: "start",
+      }}
+    >
+      {/* Left Editor */}
+      <div className="ar-panel" style={{ display: "grid", gap: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>Template editor</h2>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={saving}
+            onClick={() => void handleSave()}
+          >
+            <Save size={15} />
+            {saving ? "Saving..." : "Save template"}
           </button>
         </div>
 
         <div>
-          <label className="text-xs text-zinc-400">Subject Line</label>
+          <label htmlFor="tpl-subject" className="ar-field-label">
+            Subject line
+          </label>
           <input
+            id="tpl-subject"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="surface-input mt-1 font-mono text-xs"
+            className="ar-input ar-mono"
+            style={{ fontSize: 13 }}
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] text-zinc-500">Insert:</span>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+          <span style={{ fontSize: 13, color: "var(--muted)", marginRight: 4 }}>Insert:</span>
           {VARS.map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => insertVar(v)}
-              className="rounded border border-line bg-obsidian px-2 py-0.5 font-mono text-[11px] text-emerald-300 hover:border-emerald-500/50 transition"
+              className="ar-badge ar-badge--accent"
+              style={{ cursor: "pointer", minHeight: 32 }}
             >
               {v}
             </button>
@@ -98,87 +115,147 @@ export function TemplateStudio({ template, sampleLead, onSaved }: TemplateStudio
         </div>
 
         <div>
-          <label className="text-xs text-zinc-400">Plain-Text Body</label>
+          <label htmlFor="tpl-body" className="ar-field-label">
+            Plain-text body
+          </label>
           <textarea
+            id="tpl-body"
+            rows={13}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            rows={13}
-            className="surface-input mt-1 font-mono text-xs leading-relaxed"
+            className="ar-input ar-mono"
+            style={{ fontSize: 13, lineHeight: 1.6, resize: "vertical" }}
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-4">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+            gap: 12,
+            borderTop: "1px solid var(--line)",
+            paddingTop: 16,
+          }}
+        >
           <div>
-            <label className="text-[11px] text-zinc-400">Daily Cap (max 10)</label>
+            <label htmlFor="tpl-cap" className="ar-field-label" style={{ fontSize: 13 }}>
+              Daily cap (1-10)
+            </label>
             <input
+              id="tpl-cap"
               type="number"
               min={1}
               max={10}
               value={settings.dailyLimit}
-              onChange={(e) => setSettings({ ...settings, dailyLimit: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })}
-              className="surface-input mt-1 font-mono text-xs"
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  dailyLimit: Math.max(1, Math.min(10, Number(e.target.value) || 1)),
+                })
+              }
+              className="ar-input ar-mono"
             />
           </div>
           <div>
-            <label className="text-[11px] text-zinc-400">Batch Size</label>
+            <label htmlFor="tpl-batch" className="ar-field-label" style={{ fontSize: 13 }}>
+              Batch size
+            </label>
             <input
+              id="tpl-batch"
               type="number"
               min={1}
               max={10}
               value={settings.batchSize}
-              onChange={(e) => setSettings({ ...settings, batchSize: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })}
-              className="surface-input mt-1 font-mono text-xs"
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  batchSize: Math.max(1, Math.min(10, Number(e.target.value) || 1)),
+                })
+              }
+              className="ar-input ar-mono"
             />
           </div>
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-obsidian/70 px-3 py-2 text-xs sm:mt-5">
-            <span className="text-zinc-300">Dry Run</span>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "8px 12px",
+              borderRadius: "var(--r-sm)",
+              border: "1px solid var(--line)",
+              background: "var(--bg)",
+              fontSize: 13,
+              marginTop: 22,
+              minHeight: 44,
+              cursor: "pointer",
+            }}
+          >
+            <span>Dry run</span>
             <input
               type="checkbox"
               checked={settings.dryRun}
               onChange={(e) => setSettings({ ...settings, dryRun: e.target.checked })}
-              className="h-4 w-4 accent-emerald-500"
+              style={{ width: 16, height: 16, accentColor: "#5ab9fc" }}
             />
           </label>
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-obsidian/70 px-3 py-2 text-xs sm:mt-5">
-            <span className="text-zinc-300">Attach PDF</span>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "8px 12px",
+              borderRadius: "var(--r-sm)",
+              border: "1px solid var(--line)",
+              background: "var(--bg)",
+              fontSize: 13,
+              marginTop: 22,
+              minHeight: 44,
+              cursor: "pointer",
+            }}
+          >
+            <span>Attach PDF</span>
             <input
               type="checkbox"
               checked={settings.attachResume}
               onChange={(e) => setSettings({ ...settings, attachResume: e.target.checked })}
-              className="h-4 w-4 accent-emerald-500"
+              style={{ width: 16, height: 16, accentColor: "#5ab9fc" }}
             />
           </label>
         </div>
       </div>
 
-      {/* Preview & Spam Meter */}
-      <div className="space-y-4 lg:col-span-5">
-        <div className="surface-card p-5">
-          <div className="flex items-center justify-between">
+      {/* Right Spam Meter + Live Preview */}
+      <div style={{ display: "grid", gap: 16 }}>
+        <div className="ar-panel">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                Deliverability Score
+              <p className="ar-mono" style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
+                Deliverability score
               </p>
-              <p className={`mt-1 font-mono text-2xl font-semibold ${scoreColor}`}>
-                {spam.score}/100 <span className="text-xs font-normal text-zinc-400">· {spam.grade}</span>
+              <p className="ar-mono" style={{ margin: "6px 0 0", fontSize: 28, color: barColor }}>
+                {spam.score}
+                <span style={{ fontSize: 14, color: "var(--muted)" }}> / 100 · {spam.grade}</span>
               </p>
             </div>
-            <div className="text-right font-mono text-[11px] text-zinc-400">
-              <p>{spam.wordCount} words</p>
-              <p>{spam.linkCount} URL(s)</p>
+            <div className="ar-mono" style={{ textAlign: "right", fontSize: 13, color: "var(--muted)" }}>
+              <div>{spam.wordCount} words</div>
+              <div>{spam.linkCount} URL(s)</div>
             </div>
           </div>
 
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-obsidian">
-            <div
-              className={`h-full transition-all ${
-                spam.score >= 88 ? "bg-emerald-500" : spam.score >= 70 ? "bg-amber-400" : "bg-rose-500"
-              }`}
-              style={{ width: `${spam.score}%` }}
-            />
+          <div
+            style={{
+              height: 6,
+              borderRadius: 99,
+              background: "var(--bg)",
+              marginTop: 14,
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ width: `${spam.score}%`, height: "100%", background: barColor }} />
           </div>
 
-          <ul className="mt-4 space-y-2">
+          <ul style={{ listStyle: "none", margin: "16px 0 0", padding: 0, display: "grid", gap: 10 }}>
             {spam.issues.map((issue) => {
               const Icon =
                 issue.level === "pass"
@@ -186,33 +263,68 @@ export function TemplateStudio({ template, sampleLead, onSaved }: TemplateStudio
                   : issue.level === "warn"
                     ? AlertTriangle
                     : ShieldAlert;
-              const cls =
+              const color =
                 issue.level === "pass"
-                  ? "text-emerald-400"
+                  ? "#6ee7b7"
                   : issue.level === "warn"
-                    ? "text-amber-300"
-                    : "text-rose-400";
+                    ? "#fcd34d"
+                    : "#fca5a5";
               return (
-                <li key={issue.label} className="flex items-start gap-2 text-xs">
-                  <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${cls}`} />
-                  <div>
-                    <span className="font-medium text-zinc-200">{issue.label}: </span>
-                    <span className="text-zinc-400">{issue.detail}</span>
-                  </div>
+                <li key={issue.label} style={{ display: "flex", gap: 8, fontSize: 13, alignItems: "flex-start" }}>
+                  <Icon size={15} style={{ color, flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    <b style={{ fontWeight: 500, color: "var(--ink)" }}>{issue.label}: </b>
+                    <span style={{ color: "var(--muted)" }}>{issue.detail}</span>
+                  </span>
                 </li>
               );
             })}
           </ul>
         </div>
 
-        <div className="surface-card p-5">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-            Live Preview · {sampleLead?.company || "Sample Lead"}
-          </p>
-          <p className="mt-2 border-b border-line pb-2 text-sm font-medium text-white">
+        <div className="ar-panel">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <span className="ar-mono" style={{ fontSize: 13, color: "var(--muted)" }}>
+              Live preview
+            </span>
+            {leads.length > 0 && (
+              <select
+                value={sampleLead?.id || ""}
+                onChange={(e) => setPreviewId(e.target.value)}
+                className="ar-input ar-mono"
+                style={{ width: "auto", minHeight: 36, fontSize: 13 }}
+                aria-label="Select lead for preview"
+              >
+                {leads.slice(0, 12).map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name} ({l.company})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <p
+            style={{
+              margin: 0,
+              paddingBottom: 10,
+              borderBottom: "1px solid var(--line)",
+              fontWeight: 500,
+              color: "var(--ink)",
+              fontSize: 15,
+            }}
+          >
             {previewSubject}
           </p>
-          <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-zinc-300">
+          <pre
+            style={{
+              margin: "12px 0 0",
+              whiteSpace: "pre-wrap",
+              fontFamily: "var(--font-text)",
+              fontSize: 14,
+              lineHeight: 1.6,
+              color: "#c9d2e0",
+            }}
+          >
             {previewBody}
           </pre>
         </div>

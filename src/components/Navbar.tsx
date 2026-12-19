@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight, Github, Terminal } from "lucide-react";
 
 interface NavbarProps {
   active?: "home" | "dashboard";
@@ -7,58 +6,69 @@ interface NavbarProps {
 
 export function Navbar({ active = "home" }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-obsidian/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 text-zinc-100 hover:text-white">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
-            <Terminal className="h-4 w-4" />
-          </span>
-          <span className="font-semibold tracking-tight">AutoReach</span>
-          <span className="hidden rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline">
-            v2.0
-          </span>
+    <header className="nav nav--centre">
+      <div className="wrap nav__bar">
+        <a className="skip-link" href="#top">
+          Skip to content
+        </a>
+        <Link className="nav__logo" href="/">
+          <span className="mark" data-mark="dots" aria-hidden="true" />
+          AutoReach
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
-          {active === "home" ? (
-            <>
-              <a href="#architecture" className="hidden px-3 py-1.5 text-sm text-zinc-400 hover:text-zinc-100 md:inline">
-                Architecture
-              </a>
-              <a href="#pacing" className="hidden px-3 py-1.5 text-sm text-zinc-400 hover:text-zinc-100 md:inline">
-                Pacing
-              </a>
-              <a href="#fedora" className="hidden px-3 py-1.5 text-sm text-zinc-400 hover:text-zinc-100 md:inline">
-                Fedora Setup
-              </a>
-            </>
-          ) : (
-            <Link href="/" className="px-3 py-1.5 text-sm text-zinc-400 hover:text-zinc-100">
-              Showcase
-            </Link>
-          )}
+        <nav className="nav__links" aria-label="Main">
+          <div className="nav__item">
+            <a className="nav__link" href={active === "home" ? "#architecture" : "/#architecture"}>
+              Architecture
+            </a>
+          </div>
+          <div className="nav__item">
+            <a className="nav__link" href={active === "home" ? "#workflow" : "/#workflow"}>
+              Workflow
+            </a>
+          </div>
+          <div className="nav__item">
+            <a className="nav__link" href={active === "home" ? "#pacing" : "/#pacing"}>
+              Pacing
+            </a>
+          </div>
+          <div className="nav__item">
+            <a className="nav__link" href={active === "home" ? "#setup" : "/#setup"}>
+              Fedora
+            </a>
+          </div>
+        </nav>
+
+        <div className="nav__actions">
           <a
+            className="nav__link"
             href="https://github.com/rkrworks/AutoReach"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-zinc-400 hover:bg-panelSoft hover:text-zinc-100 transition"
-            aria-label="GitHub repository"
           >
-            <Github className="h-4 w-4" />
-            <span className="hidden sm:inline">Source</span>
+            Source
           </a>
           {active === "home" ? (
-            <Link href="/dashboard" className="btn-primary ml-1 px-3.5 py-1.5 text-sm">
-              Command Center
-              <ArrowUpRight className="h-3.5 w-3.5" />
+            <Link className="btn btn--primary" href="/dashboard">
+              Open Command Center
             </Link>
           ) : (
-            <span className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Command Center
-            </span>
+            <Link className="btn btn--secondary" href="/">
+              View showcase
+            </Link>
           )}
-        </nav>
+        </div>
+
+        <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path
+              d="M2 5h14M2 13h14"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
       </div>
     </header>
   );

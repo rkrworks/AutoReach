@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Clock, Copy, Layers, ShieldCheck } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 type Mode = "batch" | "drip";
 
@@ -76,177 +76,224 @@ export function PacingSimulator() {
   }
 
   return (
-    <section id="pacing" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">
-            Deliverability Engine
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Interactive Pacing Simulator
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-zinc-400">
-            Model how AutoReach spaces sends with randomized anti-spam jitter. Strictly capped at 10 emails/day across SQLite and Redis.
-          </p>
+    <section className="section" id="pacing" aria-labelledby="pacing-h" style={{ ["--h" as string]: 1 }}>
+      <div className="wrap">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: 16,
+            marginBottom: 32,
+          }}
+        >
+          <div>
+            <h2 id="pacing-h">
+              Space sends with jitter. <span className="muted">Capped at 10 emails a day.</span>
+            </h2>
+            <p style={{ margin: "12px 0 0", color: "var(--muted)", maxWidth: "56ch" }}>
+              Compare single-window batch delivery against hourly drip slots before editing your Fedora config.
+            </p>
+          </div>
+
+          <div className="ar-seg" role="group" aria-label="Pacing mode">
+            <button
+              type="button"
+              className={mode === "batch" ? "is-active" : ""}
+              onClick={() => setMode("batch")}
+            >
+              Batch mode
+            </button>
+            <button
+              type="button"
+              className={mode === "drip" ? "is-active" : ""}
+              onClick={() => setMode("drip")}
+            >
+              Hourly drip
+            </button>
+          </div>
         </div>
 
-        <div className="inline-flex rounded-lg border border-line bg-panel p-1">
-          <button
-            type="button"
-            onClick={() => setMode("batch")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              mode === "batch" ? "bg-emerald-500 text-obsidian" : "text-zinc-400 hover:text-zinc-100"
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            Batch Mode
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("drip")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              mode === "drip" ? "bg-emerald-500 text-obsidian" : "text-zinc-400 hover:text-zinc-100"
-            }`}
-          >
-            <Clock className="h-3.5 w-3.5" />
-            Hourly Drip
-          </button>
-        </div>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="surface-card space-y-5 p-5 lg:col-span-4">
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Daily Quota Cap</span>
-              <span className="font-mono text-emerald-300">{dailyLimit} / day</span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={10}
-              value={dailyLimit}
-              onChange={(e) => setDailyLimit(Number(e.target.value))}
-              className="mt-2 w-full accent-emerald-500"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Start Window (IST)</span>
-              <span className="font-mono text-zinc-200">{formatClock(startHour * 60)}</span>
-            </div>
-            <input
-              type="range"
-              min={6}
-              max={20}
-              value={startHour}
-              onChange={(e) => setStartHour(Number(e.target.value))}
-              className="mt-2 w-full accent-emerald-500"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+        <div className="ar-tool-grid">
+          <div className="ar-panel" style={{ display: "grid", gap: 18, alignContent: "start" }}>
             <div>
-              <label className="text-xs text-zinc-400">Min Jitter (s)</label>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+                <label htmlFor="ar-cap" className="ar-field-label" style={{ marginBottom: 0 }}>
+                  Daily quota cap
+                </label>
+                <span className="ar-mono" style={{ color: "var(--accent)" }}>
+                  {dailyLimit} / day
+                </span>
+              </div>
               <input
-                type="number"
-                min={10}
-                max={600}
-                value={minDelay}
-                onChange={(e) => setMinDelay(Math.max(10, Math.min(600, Number(e.target.value) || 10)))}
-                className="surface-input mt-1 font-mono"
+                id="ar-cap"
+                type="range"
+                min={1}
+                max={10}
+                value={dailyLimit}
+                onChange={(e) => setDailyLimit(Number(e.target.value))}
+                style={{ width: "100%", marginTop: 8, accentColor: "#5ab9fc" }}
               />
             </div>
+
             <div>
-              <label className="text-xs text-zinc-400">Max Jitter (s)</label>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+                <label htmlFor="ar-start" className="ar-field-label" style={{ marginBottom: 0 }}>
+                  Start window (IST)
+                </label>
+                <span className="ar-mono" style={{ color: "var(--ink)" }}>
+                  {formatClock(startHour * 60)}
+                </span>
+              </div>
               <input
-                type="number"
-                min={minDelay}
-                max={900}
-                value={safeMax}
-                onChange={(e) => setMaxDelay(Math.max(minDelay, Math.min(900, Number(e.target.value) || minDelay)))}
-                className="surface-input mt-1 font-mono"
+                id="ar-start"
+                type="range"
+                min={6}
+                max={20}
+                value={startHour}
+                onChange={(e) => setStartHour(Number(e.target.value))}
+                style={{ width: "100%", marginTop: 8, accentColor: "#5ab9fc" }}
               />
             </div>
-          </div>
 
-          <div className="rounded-lg border border-line bg-obsidian p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[11px] text-zinc-400">.env pacing snippet</span>
-              <button
-                type="button"
-                onClick={copyEnv}
-                className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300"
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div>
+                <label htmlFor="ar-min-j" className="ar-field-label">
+                  Min jitter (s)
+                </label>
+                <input
+                  id="ar-min-j"
+                  type="number"
+                  min={10}
+                  max={600}
+                  value={minDelay}
+                  onChange={(e) =>
+                    setMinDelay(Math.max(10, Math.min(600, Number(e.target.value) || 10)))
+                  }
+                  className="ar-input ar-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="ar-max-j" className="ar-field-label">
+                  Max jitter (s)
+                </label>
+                <input
+                  id="ar-max-j"
+                  type="number"
+                  min={minDelay}
+                  max={900}
+                  value={safeMax}
+                  onChange={(e) =>
+                    setMaxDelay(Math.max(minDelay, Math.min(900, Number(e.target.value) || minDelay)))
+                  }
+                  className="ar-input ar-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 8,
+                }}
               >
-                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <pre className="font-mono text-xs leading-relaxed text-zinc-300">{envSnippet}</pre>
-          </div>
-        </div>
-
-        <div className="surface-card flex flex-col justify-between p-5 lg:col-span-8">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-lg border border-line bg-obsidian/70 p-3">
-              <p className="text-[11px] text-zinc-500">Total Window</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-white">{totalDurationLabel}</p>
-            </div>
-            <div className="rounded-lg border border-line bg-obsidian/70 p-3">
-              <p className="text-[11px] text-zinc-500">Finish Time</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-emerald-400">
-                {slots[slots.length - 1]?.clockLabel || "--:--"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-line bg-obsidian/70 p-3">
-              <p className="text-[11px] text-zinc-500">Safety Profile</p>
-              <p className="mt-1 inline-flex items-center gap-1 font-mono text-sm font-semibold text-emerald-300">
-                <ShieldCheck className="h-4 w-4" />
-                {mode === "drip" ? "Stealth" : "Balanced"}
-              </p>
+                <span className="ar-mono" style={{ fontSize: 13, color: "var(--muted)" }}>
+                  .env pacing block
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void copyEnv()}
+                  className="btn btn--secondary"
+                  style={{ minHeight: 36, height: 36, padding: "0 12px", fontSize: 13 }}
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? "Copied" : "Copy snippet"}
+                </button>
+              </div>
+              <pre className="ar-code" style={{ padding: "12px 14px" }}>
+                {envSnippet}
+              </pre>
             </div>
           </div>
 
-          <div className="my-8">
-            <div className="mb-2 flex justify-between font-mono text-[11px] text-zinc-500">
-              <span>{slots[0]?.clockLabel}</span>
-              <span>{mode === "drip" ? "Hourly systemd / jittered slots" : "Single batch w/ anti-spam jitter"}</span>
-              <span>{slots[slots.length - 1]?.clockLabel}</span>
+          <div
+            className="ar-panel"
+            style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+          >
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
+              <div>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Total window</p>
+                <p className="ar-mono" style={{ margin: "4px 0 0", fontSize: 22, color: "var(--ink)" }}>
+                  {totalDurationLabel}
+                </p>
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Finish time</p>
+                <p className="ar-mono" style={{ margin: "4px 0 0", fontSize: 22, color: "var(--accent)" }}>
+                  {slots[slots.length - 1]?.clockLabel || "--:--"}
+                </p>
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Pacing mode</p>
+                <p className="ar-mono" style={{ margin: "4px 0 0", fontSize: 22, color: "var(--ink)" }}>
+                  {mode === "drip" ? "Drip" : "Batch"}
+                </p>
+              </div>
             </div>
-            <div className="relative h-24 rounded-lg border border-line bg-obsidian px-4">
-              <div className="absolute inset-x-4 top-1/2 h-px -translate-y-1/2 bg-line" />
+
+            <div className="ar-timeline" role="img" aria-label="24-hour dispatch schedule timeline">
+              <div className="ar-timeline__rail" />
               {slots.map((slot) => (
                 <div
                   key={slot.index}
-                  className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `calc(16px + ${slot.pct * 0.92}%)` }}
+                  className="ar-slot-node"
+                  style={{ left: `calc(28px + ${slot.pct * 0.9}%)` }}
                 >
-                  <div className="h-4 w-4 rounded-full border-2 border-emerald-400 bg-obsidian shadow-[0_0_12px_rgba(16,185,129,0.5)] transition group-hover:scale-125" />
-                  <span className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-zinc-300">
-                    #{slot.index}
-                  </span>
-                  <span className="absolute left-1/2 top-6 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-zinc-500">
-                    {slot.clockLabel}
+                  <span className="ar-slot-idx">#{slot.index}</span>
+                  <div className="ar-slot-dot" />
+                  <span className="ar-slot-time">
+                    {slot.index === 1 || slot.index === slots.length || slots.length <= 5
+                      ? slot.clockLabel
+                      : ""}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {slots.slice(0, 10).map((slot) => (
-              <div
-                key={slot.index}
-                className="flex items-center justify-between rounded-md border border-line/80 bg-obsidian/60 px-2.5 py-1.5 font-mono text-[11px]"
-              >
-                <span className="text-zinc-400">#{slot.index}</span>
-                <span className="text-zinc-100">{slot.clockLabel}</span>
-                <span className="text-emerald-400/80">
-                  {slot.index === 1 ? "0s" : `+${slot.jitterSec}s`}
-                </span>
-              </div>
-            ))}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(136px, 1fr))",
+                gap: 8,
+              }}
+            >
+              {slots.map((slot) => (
+                <div
+                  key={slot.index}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "8px 10px",
+                    borderRadius: 8,
+                    border: "1px solid var(--line)",
+                    background: "var(--bg)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 13,
+                  }}
+                >
+                  <span style={{ color: "var(--muted)" }}>#{slot.index}</span>
+                  <span style={{ color: "var(--ink)" }}>{slot.clockLabel}</span>
+                  <span style={{ color: "var(--accent)" }}>
+                    {slot.index === 1 ? "0s" : `+${slot.jitterSec}s`}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

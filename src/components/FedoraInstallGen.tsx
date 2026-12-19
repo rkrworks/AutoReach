@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Terminal } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 type Tab = "commands" | "service" | "timer";
 
@@ -31,7 +31,7 @@ Nice=10
 WantedBy=default.target`;
 
   const timerUnit = `[Unit]
-Description=Run AutoReach (${schedule}) — strict 10/day quota via SQLite
+Description=Run AutoReach (${schedule}) - 10/day quota via SQLite
 
 [Timer]
 OnCalendar=${schedule}
@@ -48,7 +48,9 @@ WantedBy=timers.target`;
     `./install_fedora.sh`,
     `python3 run.py test-smtp`,
     `python3 run.py run --dry-run`,
-    enableBridge ? `python3 run.py serve --port 8765` : `# Optional: python3 run.py serve --port 8765`,
+    enableBridge
+      ? `python3 run.py serve --port 8765`
+      : `# Optional bridge: python3 run.py serve --port 8765`,
     `sudo loginctl enable-linger "${user || "your-user"}"`,
   ].join("\n");
 
@@ -61,98 +63,154 @@ WantedBy=timers.target`;
   }
 
   return (
-    <section id="fedora" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <div className="mb-8">
-        <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">
-          Zero-Dependency Linux Daemon
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-          Fedora systemd Setup Generator
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          Generate exact user-level unit files with <code className="font-mono text-zinc-200">Persistent=true</code> so dual-boot laptops catch up automatically after rebooting from Windows.
-        </p>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="surface-card space-y-4 p-5 lg:col-span-4">
-          <div>
-            <label className="text-xs text-zinc-400">Linux Username</label>
-            <input
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-              className="surface-input mt-1 font-mono"
-              placeholder="kaushik"
-            />
-          </div>
-          <div>
-            <label className="text-xs text-zinc-400">Agent Directory</label>
-            <input
-              value={dir}
-              onChange={(e) => setDir(e.target.value)}
-              className="surface-input mt-1 font-mono text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-xs text-zinc-400">systemd OnCalendar Cadence</label>
-            <select
-              value={schedule}
-              onChange={(e) => setSchedule(e.target.value)}
-              className="surface-input mt-1 font-mono"
-            >
-              <option value="hourly">hourly (recommended for drip)</option>
-              <option value="daily">daily (single batch catch-up)</option>
-              <option value="*-*-* 10:00:00">*-*-* 10:00:00 (10 AM local)</option>
-            </select>
-          </div>
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-obsidian/70 px-3 py-2.5 text-xs">
-            <span className="text-zinc-300">Include HTTP Bridge command</span>
-            <input
-              type="checkbox"
-              checked={enableBridge}
-              onChange={(e) => setEnableBridge(e.target.checked)}
-              className="h-4 w-4 accent-emerald-500"
-            />
-          </label>
+    <section className="section" id="setup" aria-labelledby="setup-h" style={{ ["--h" as string]: 1 }}>
+      <div className="wrap">
+        <div style={{ marginBottom: 32 }}>
+          <h2 id="setup-h">
+            Run it on Fedora Linux. <span className="muted">Zero pip packages required.</span>
+          </h2>
+          <p style={{ margin: "12px 0 0", color: "var(--muted)", maxWidth: "58ch" }}>
+            Generate user-level systemd unit files with Persistent=true so dual-boot laptops catch up after rebooting from Windows.
+          </p>
         </div>
 
-        <div className="surface-card flex flex-col overflow-hidden lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-obsidian/70 px-4 py-2.5">
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  ["commands", "install.sh"],
-                  ["service", "autoreach.service"],
-                  ["timer", "autoreach.timer"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setTab(key)}
-                  className={`rounded-md px-2.5 py-1 font-mono text-xs transition ${
-                    tab === key ? "bg-panelSoft text-emerald-300 border border-lineBright" : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+        <div className="ar-tool-grid">
+          <div className="ar-panel" style={{ display: "grid", gap: 16, alignContent: "start" }}>
+            <div>
+              <label htmlFor="fed-user" className="ar-field-label">
+                Linux username
+              </label>
+              <input
+                id="fed-user"
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+                className="ar-input ar-mono"
+                placeholder="kaushik"
+              />
             </div>
-            <button
-              type="button"
-              onClick={copyActive}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-xs text-zinc-200 hover:border-lineBright transition"
+
+            <div>
+              <label htmlFor="fed-dir" className="ar-field-label">
+                Agent directory
+              </label>
+              <input
+                id="fed-dir"
+                value={dir}
+                onChange={(e) => setDir(e.target.value)}
+                className="ar-input ar-mono"
+                style={{ fontSize: 13 }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="fed-cal" className="ar-field-label">
+                OnCalendar schedule
+              </label>
+              <select
+                id="fed-cal"
+                value={schedule}
+                onChange={(e) => setSchedule(e.target.value)}
+                className="ar-input ar-mono"
+              >
+                <option value="hourly">hourly (recommended for drip)</option>
+                <option value="daily">daily (single batch catch-up)</option>
+                <option value="*-*-* 10:00:00">*-*-* 10:00:00 (10 AM local)</option>
+              </select>
+            </div>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                minHeight: 44,
+                padding: "8px 12px",
+                borderRadius: "var(--r-sm)",
+                border: "1px solid var(--line)",
+                background: "var(--bg)",
+                fontSize: 14,
+                color: "var(--ink)",
+                cursor: "pointer",
+              }}
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy"}
-            </button>
+              <span>Include HTTP bridge command</span>
+              <input
+                type="checkbox"
+                checked={enableBridge}
+                onChange={(e) => setEnableBridge(e.target.checked)}
+                style={{ width: 18, height: 18, accentColor: "#5ab9fc" }}
+              />
+            </label>
+
+            <div className="ar-stack-strip" style={{ marginTop: 8 }}>
+              <span className="ar-stack-chip">
+                <img className="ic ic-20" src="/assets/icons/fedora.svg" alt="Fedora" width="20" height="20" />
+                Fedora
+              </span>
+              <span className="ar-stack-chip">
+                <img className="ic ic-20" src="/assets/icons/python.svg" alt="Python" width="20" height="20" />
+                Python 3
+              </span>
+              <span className="ar-stack-chip">
+                <img className="ic ic-20" src="/assets/icons/linux-tux.svg" alt="Linux" width="17" height="20" />
+                systemd
+              </span>
+            </div>
           </div>
-          <pre className="flex-1 overflow-x-auto bg-obsidian p-5 font-mono text-xs leading-6 text-zinc-200">
-            {activeContent}
-          </pre>
-          <div className="flex items-center gap-2 border-t border-line bg-panel/60 px-4 py-2 font-mono text-[11px] text-zinc-400">
-            <Terminal className="h-3.5 w-3.5 text-emerald-400" />
-            Pure Python 3 stdlib — zero pip installs required on Fedora.
+
+          <div
+            className="ar-panel"
+            style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 16 }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+              }}
+            >
+              <div className="ar-seg" role="tablist" aria-label="Generated files">
+                {(
+                  [
+                    ["commands", "install.sh"],
+                    ["service", "autoreach.service"],
+                    ["timer", "autoreach.timer"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === key}
+                    className={tab === key ? "is-active" : ""}
+                    onClick={() => setTab(key)}
+                    style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void copyActive()}
+                className="btn btn--secondary"
+                style={{ minHeight: 40, height: 40, padding: "0 14px", fontSize: 14 }}
+              >
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                {copied ? "Copied" : "Copy file"}
+              </button>
+            </div>
+
+            <pre className="ar-code" style={{ flex: 1 }}>
+              {activeContent}
+            </pre>
+
+            <p style={{ margin: 0, fontSize: 14, color: "var(--muted)" }}>
+              Runs strictly from Python 3 standard library. Optional local bridge binds to 127.0.0.1:8765.
+            </p>
           </div>
         </div>
       </div>

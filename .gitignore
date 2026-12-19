@@ -27,3 +27,6 @@ next-env.d.ts
 
 # OS
 .DS_Store
+
+# Design checks / scratch
+.taste-skill/

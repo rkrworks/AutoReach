@@ -1,14 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  Database,
-  FileText,
-  Lock,
-  LogOut,
-  Send,
-  Users,
-} from "lucide-react";
+import { Lock, LogOut } from "lucide-react";
 import type { Lead, QuotaStats, SendLog, TemplateConfig } from "@/lib/types";
 import { LeadsManager } from "./LeadsManager";
 import { TemplateStudio } from "./TemplateStudio";
@@ -84,163 +77,239 @@ export function DashboardShell({ initialAuth }: DashboardShellProps) {
 
   if (!auth.authenticated) {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-md items-center px-4">
-        <form onSubmit={handleLogin} className="surface-card w-full space-y-4 p-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-            <Lock className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold text-white">Operator Login</h1>
-            <p className="mt-1 text-xs text-zinc-400">
-              Enter your <code className="font-mono text-zinc-200">DASHBOARD_PASSCODE</code> to access the Command Center.
+      <main id="top" className="ar-dash-shell" style={{ display: "grid", placeItems: "center" }}>
+        <div className="wrap" style={{ maxWidth: 440 }}>
+          <form onSubmit={handleLogin} className="ar-panel" style={{ display: "grid", gap: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Lock size={20} style={{ color: "var(--accent)" }} />
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 500 }}>Operator login</h1>
+            </div>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--muted)" }}>
+              Enter your DASHBOARD_PASSCODE to open the AutoReach Command Center.
             </p>
-          </div>
-          <input
-            type="password"
-            value={passcode}
-            onChange={(e) => setPasscode(e.target.value)}
-            placeholder="Passcode"
-            className="surface-input"
-            required
-          />
-          {authError && <p className="text-xs text-rose-400">{authError}</p>}
-          <button type="submit" className="btn-primary w-full">Unlock Command Center</button>
-        </form>
-      </div>
+            <div>
+              <label htmlFor="dash-pass" className="ar-field-label">
+                Passcode
+              </label>
+              <input
+                id="dash-pass"
+                type="password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                className="ar-input"
+                required
+              />
+            </div>
+            {authError && (
+              <p className="ar-badge ar-badge--risk" style={{ borderRadius: 8 }}>
+                {authError}
+              </p>
+            )}
+            <button type="submit" className="btn btn--primary" style={{ width: "100%" }}>
+              Unlock Command Center
+            </button>
+          </form>
+        </div>
+      </main>
     );
   }
 
   const pct = stats ? Math.min(100, (stats.sentToday / Math.max(1, stats.dailyLimit)) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      {/* Status Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Outreach Command Center</h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-0.5 text-zinc-300">
-              <Database className="h-3 w-3 text-emerald-400" />
-              store: {stats?.storageMode || "loading"}
-            </span>
-            {auth.demoMode && (
-              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-amber-300">
-                Demo Mode (set DASHBOARD_PASSCODE to lock)
+    <main id="top" className="ar-dash-shell">
+      <div className="wrap" style={{ display: "grid", gap: 24 }}>
+        {/* Header */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: 16,
+          }}
+        >
+          <div>
+            <h1 style={{ margin: 0, fontSize: 32, fontWeight: 500, letterSpacing: "-0.028em" }}>
+              Command Center
+            </h1>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+              <span className="ar-badge">
+                <img
+                  className={`ic ic-16 ${stats?.storageMode === "demo" || !stats?.storageMode ? "ar-ic-light" : ""}`}
+                  src={
+                    stats?.storageMode === "upstash-redis"
+                      ? "/assets/icons/upstash.svg"
+                      : stats?.storageMode === "fedora-bridge"
+                        ? "/assets/icons/fedora.svg"
+                        : "/assets/icons/ui-database.svg"
+                  }
+                  alt=""
+                  width="16"
+                  height="16"
+                />
+                store: {stats?.storageMode || "loading"}
               </span>
-            )}
-            {stats?.dryRun && (
-              <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-sky-300">
-                DRY_RUN=true
-              </span>
-            )}
+              {auth.demoMode && (
+                <span className="ar-badge ar-badge--warn">
+                  Demo mode (set DASHBOARD_PASSCODE to lock)
+                </span>
+              )}
+              {stats?.dryRun && <span className="ar-badge ar-badge--accent">DRY_RUN=true</span>}
+            </div>
           </div>
-        </div>
-        {!auth.demoMode && (
-          <button type="button" onClick={() => void handleLogout()} className="btn-secondary text-xs">
-            <LogOut className="h-3.5 w-3.5" />
-            Lock
-          </button>
-        )}
-      </div>
 
-      {/* Quota Bar */}
-      {stats && (
-        <div className="surface-card grid gap-4 p-4 sm:grid-cols-12 sm:items-center">
-          <div className="sm:col-span-6">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Daily Safety Quota</span>
-              <span className="font-mono text-zinc-100">
-                {stats.sentToday} / {stats.dailyLimit} sent today
-              </span>
+          {!auth.demoMode && (
+            <button type="button" className="btn btn--secondary" onClick={() => void handleLogout()}>
+              <LogOut size={15} />
+              Lock console
+            </button>
+          )}
+        </div>
+
+        {/* Daily Quota Strip */}
+        {stats && (
+          <div
+            className="ar-panel"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gap: 24,
+              alignItems: "center",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+                <span style={{ color: "var(--muted)" }}>Daily safety quota</span>
+                <span className="ar-mono" style={{ color: "var(--ink)" }}>
+                  {stats.sentToday} / {stats.dailyLimit} sent today
+                </span>
+              </div>
+              <div
+                style={{
+                  height: 6,
+                  borderRadius: 99,
+                  background: "var(--bg)",
+                  marginTop: 10,
+                  overflow: "hidden",
+                }}
+              >
+                <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)" }} />
+              </div>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-obsidian">
-              <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, textAlign: "center" }}>
+              {[
+                ["Pending", stats.pending, "var(--ink)"],
+                ["Sent", stats.sent, "#6ee7b7"],
+                ["Retry", stats.retry, "#fcd34d"],
+                ["Failed", stats.failed, "#fca5a5"],
+              ].map(([label, val, color]) => (
+                <div
+                  key={String(label)}
+                  style={{
+                    borderRadius: 8,
+                    border: "1px solid var(--line)",
+                    background: "var(--bg)",
+                    padding: "10px 8px",
+                  }}
+                >
+                  <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>{label}</p>
+                  <p
+                    className="ar-mono"
+                    style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 500, color: String(color) }}
+                  >
+                    {val}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-2 text-center sm:col-span-6">
-            {[
-              ["Pending", stats.pending, "text-zinc-100"],
-              ["Sent", stats.sent, "text-emerald-400"],
-              ["Retry", stats.retry, "text-amber-300"],
-              ["Failed", stats.failed, "text-rose-400"],
-            ].map(([label, val, cls]) => (
-              <div key={String(label)} className="rounded-lg border border-line bg-obsidian/70 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500">{label}</p>
-                <p className={`font-mono text-base font-semibold ${cls}`}>{val}</p>
-              </div>
+        )}
+
+        {/* Workspace Switcher */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            borderBottom: "1px solid var(--line)",
+            paddingBottom: 16,
+          }}
+        >
+          <div className="ar-seg" role="tablist" aria-label="Dashboard workspaces">
+            {(
+              [
+                ["leads", "Leads manager"],
+                ["template", "Template studio"],
+                ["dispatch", "Dispatch console"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={tab === key ? "is-active" : ""}
+                onClick={() => setTab(key)}
+              >
+                {label}
+              </button>
             ))}
           </div>
-        </div>
-      )}
 
-      {/* Workspace Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <div className="inline-flex rounded-lg border border-line bg-panel p-1">
-          {(
-            [
-              ["leads", "Leads Manager", Users],
-              ["template", "Template Studio", FileText],
-              ["dispatch", "Dispatch Console", Send],
-            ] as const
-          ).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                tab === key ? "bg-emerald-500 text-obsidian" : "text-zinc-400 hover:text-zinc-100"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
+          {toast && (
+            <span className="ar-mono" style={{ fontSize: 13, color: "var(--accent)" }}>
+              {toast}
+            </span>
+          )}
         </div>
-        {toast && <span className="font-mono text-xs text-emerald-300">{toast}</span>}
+
+        {loading && !stats ? (
+          <div className="ar-panel ar-mono" style={{ textAlign: "center", padding: 48, color: "var(--muted)" }}>
+            Loading AutoReach state...
+          </div>
+        ) : (
+          <>
+            {tab === "leads" && (
+              <LeadsManager
+                leads={leads}
+                onRefresh={loadAll}
+                onChanged={(nextLeads, msg) => {
+                  setLeads(nextLeads);
+                  void loadAll();
+                  if (msg) notify(msg);
+                }}
+              />
+            )}
+            {tab === "template" && template && (
+              <TemplateStudio
+                template={template}
+                leads={leads}
+                onSaved={(next, msg) => {
+                  setTemplate(next);
+                  void loadAll();
+                  notify(msg);
+                }}
+              />
+            )}
+            {tab === "dispatch" && stats && (
+              <DispatchConsole
+                stats={stats}
+                logs={logs}
+                onDispatched={({ message, logs: nextLogs, stats: nextStats }) => {
+                  if (nextLogs) setLogs(nextLogs);
+                  if (nextStats) setStats(nextStats);
+                  notify(message);
+                  void loadAll();
+                }}
+              />
+            )}
+          </>
+        )}
       </div>
-
-      {loading && !stats ? (
-        <div className="surface-card p-10 text-center font-mono text-xs text-zinc-500">
-          Loading AutoReach state...
-        </div>
-      ) : (
-        <>
-          {tab === "leads" && (
-            <LeadsManager
-              leads={leads}
-              onRefresh={loadAll}
-              onChanged={(nextLeads, msg) => {
-                setLeads(nextLeads);
-                void loadAll();
-                if (msg) notify(msg);
-              }}
-            />
-          )}
-          {tab === "template" && template && (
-            <TemplateStudio
-              template={template}
-              sampleLead={leads[0]}
-              onSaved={(next, msg) => {
-                setTemplate(next);
-                void loadAll();
-                notify(msg);
-              }}
-            />
-          )}
-          {tab === "dispatch" && stats && (
-            <DispatchConsole
-              stats={stats}
-              logs={logs}
-              onDispatched={({ message, logs: nextLogs, stats: nextStats }) => {
-                if (nextLogs) setLogs(nextLogs);
-                if (nextStats) setStats(nextStats);
-                notify(message);
-                void loadAll();
-              }}
-            />
-          )}
-        </>
-      )}
-    </div>
+    </main>
   );
 }
